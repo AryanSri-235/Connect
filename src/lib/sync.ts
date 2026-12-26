@@ -136,11 +136,12 @@ export async function getDashboardData(windowDays: WindowDays = DEFAULT_WINDOW):
   const days = lastNDays(windowDays, to);
   const from = days[0];
 
-  const [stats, checkins, goals, profiles, lastSync] = await Promise.all([
+  const [stats, checkins, goals, profiles, messages, lastSync] = await Promise.all([
     store.getStats(from, to),
     store.getCheckins(from, to),
     store.getGoals(from, to),
     store.getProfiles(),
+    store.getMessages(),
     store.getMeta(LAST_SYNC_KEY),
   ]);
 
@@ -158,6 +159,7 @@ export async function getDashboardData(windowDays: WindowDays = DEFAULT_WINDOW):
         profileById.get(person.id) ?? null,
       ),
     ),
+    messages,
     today: to,
     timezone: APP_TIMEZONE,
     windowDays,

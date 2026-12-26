@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { WINDOW_LABEL, WINDOW_OPTIONS } from '@/lib/window';
+import SignOutButton from './SignOutButton';
 
 interface Props {
   people: { id: string; name: string; slot: number }[];
@@ -90,6 +91,7 @@ export default function Toolbar({ people, me, windowDays, lastSync }: Props) {
             <a href="#head-to-head" className="nav-link">⚔️ Head to Head</a>
             <a href="#stakes" className="nav-link">🍕 Penalties</a>
             <a href="#goals" className="nav-link">🎯 Goals</a>
+            <a href="#chat" className="nav-link">💬 Chat</a>
             <a href="#activity" className="nav-link">⚡ Activity</a>
           </nav>
 
@@ -134,6 +136,8 @@ export default function Toolbar({ people, me, windowDays, lastSync }: Props) {
             <Link className="btn" href="/settings">
               Settings
             </Link>
+
+            <SignOutButton label="Lock" />
 
             <button className="btn btn-primary" type="button" onClick={refresh} disabled={pending}>
               {pending ? 'Syncing…' : 'Refresh'}

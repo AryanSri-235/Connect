@@ -31,16 +31,19 @@ export async function POST(request: Request) {
       }
 
       const hash = await setPassword(password);
-      const res = NextResponse.json({ ok: true, created: true });
+      const res = NextResponse.json({ ok: true, created: true }, { headers: { 'Cache-Control': 'no-store' } });
       res.cookies.set(AUTH_COOKIE, await sessionTokenFor(hash), SESSION_COOKIE_OPTIONS);
       return res;
     }
 
     if (!(await matchesPassword(password, existing))) {
-      return NextResponse.json({ error: 'That password is not right.' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'That password is not right.' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      );
     }
 
-    const res = NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
     res.cookies.set(AUTH_COOKIE, await sessionTokenFor(existing), SESSION_COOKIE_OPTIONS);
     return res;
   } catch (err) {
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
 
 /** Sign out. */
 export async function DELETE() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.delete(AUTH_COOKIE);
+  const res = NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+  res.cookies.set(AUTH_COOKIE, '', { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
   return res;
 }

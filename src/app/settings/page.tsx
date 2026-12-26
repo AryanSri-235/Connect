@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import SettingsForm from '@/components/SettingsForm';
 import SignOutButton from '@/components/SignOutButton';
+import StrictSessionGuard from '@/components/StrictSessionGuard';
 import { authState, type AuthState } from '@/lib/auth';
 import { getStore } from '@/lib/store';
 import type { Person } from '@/lib/types';
@@ -23,7 +24,7 @@ export default async function SettingsPage() {
   // redirect() signals by throwing — keep it out of the try above.
   if (!error && state !== 'ok') redirect('/login');
 
-  return (
+  const content = (
     <main className="shell">
       <div className="topbar">
         <div className="brand">
@@ -36,7 +37,7 @@ export default async function SettingsPage() {
             Back to dashboard
           </Link>
         )}
-        {state === 'ok' && <SignOutButton />}
+        {state === 'ok' && <SignOutButton label="Lock" />}
       </div>
 
       {error ? (
@@ -67,4 +68,6 @@ export default async function SettingsPage() {
       )}
     </main>
   );
+
+  return error ? content : <StrictSessionGuard>{content}</StrictSessionGuard>;
 }

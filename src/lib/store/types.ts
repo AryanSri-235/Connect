@@ -1,5 +1,5 @@
 import type { Day } from '../date';
-import type { Checkin, DailyStat, Goal, Person, PersonInput, Profile } from '../types';
+import type { ChatMessage, Checkin, DailyStat, Goal, Person, PersonInput, Profile } from '../types';
 
 /**
  * The persistence contract. Two drivers implement it: Postgres (production) and
@@ -28,6 +28,12 @@ export interface Store {
 
   getProfiles(): Promise<Profile[]>;
   saveProfile(profile: Profile): Promise<void>;
+
+  /** Returns the most recent `limit` chat messages in chronological order. */
+  getMessages(limit?: number): Promise<ChatMessage[]>;
+  addMessage(personId: string, body: string): Promise<ChatMessage>;
+  /** Scoped to personId so one person can never delete the other's message. */
+  deleteMessage(id: string, personId: string): Promise<boolean>;
 
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string): Promise<void>;

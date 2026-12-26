@@ -1,6 +1,16 @@
 import postgres from 'postgres';
 import type { Day } from '../date';
-import { MAX_GOALS_PER_DAY, type Checkin, type DailyStat, type Goal, type Person, type PersonInput, type Profile } from '../types';
+import {
+  MAX_CHAT_HISTORY,
+  MAX_GOALS_PER_DAY,
+  type ChatMessage,
+  type Checkin,
+  type DailyStat,
+  type Goal,
+  type Person,
+  type PersonInput,
+  type Profile,
+} from '../types';
 import { newId, type Store } from './types';
 
 type Sql = ReturnType<typeof postgres>;
@@ -71,6 +81,14 @@ async function ensureSchema(sql: Sql): Promise<void> {
       data jsonb not null
     )`;
   await sql`
+    create table if not exists chat_messages (
+      id text primary key,
+      person_id text not null references people(id) on delete cascade,
+      body text not null,
+      created_at timestamptz not null default now()
+    )`;
+  await sql`create index if not exists chat_messages_created_at on chat_messages (created_at desc)`;
+  await sql`
     create table if not exists meta (
       key text primary key,
       value text not null
@@ -116,6 +134,20 @@ const toGoal = (r: GoalRow): Goal => ({
   title: r.title,
   done: r.done,
   sortOrder: r.sort_order,
+  createdAt: r.created_at.toISOString(),
+});
+
+interface ChatMessageRow {
+  id: string;
+  person_id: string;
+  body: string;
+  created_at: Date;
+}
+
+const toMessage = (r: ChatMessageRow): ChatMessage => ({
+  id: r.id,
+  personId: r.person_id,
+  body: r.body,
   createdAt: r.created_at.toISOString(),
 });
 
@@ -297,6 +329,36 @@ export function createPostgresStore(url: string): Store {
           insert into profiles (person_id, fetched_at, data)
           values (${p.personId}, ${p.fetchedAt}, ${sql.json(data as never)})
           on conflict (person_id) do update set fetched_at = excluded.fetched_at, data = excluded.data`;
+      }),
+
+    getMessages: (limit = MAX_CHAT_HISTORY) =>
+      db(async () => {
+        const cap = Math.max(1, Math.min(limit, MAX_CHAT_HISTORY));
+        const rows = await sql<ChatMessageRow[]>`
+          select id, person_id, body, created_at
+            from (
+              select id, person_id, body, created_at
+                from chat_messages
+               order by created_at desc, id desc
+               limit ${cap}
+            ) recent
+           order by created_at asc, id asc`;
+        return rows.map(toMessage);
+      }),
+
+    addMessage: (personId, body) =>
+      db(async () => {
+        const [row] = await sql<ChatMessageRow[]>`
+          insert into chat_messages (id, person_id, body)
+          values (${newId()}, ${personId}, ${body})
+          returning id, person_id, body, created_at`;
+        return toMessage(row);
+      }),
+
+    deleteMessage: (id, personId) =>
+      db(async () => {
+        const rows = await sql`delete from chat_messages where id = ${id} and person_id = ${personId} returning id`;
+        return rows.length > 0;
       }),
 
     getMeta: (key) =>

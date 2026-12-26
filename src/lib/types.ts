@@ -61,6 +61,17 @@ export interface Goal {
 export const MAX_GOAL_TITLE = 200;
 export const MAX_GOALS_PER_DAY = 30;
 
+/** A direct message between the two people on connect. */
+export interface ChatMessage {
+  id: string;
+  personId: string;
+  body: string;
+  createdAt: string;
+}
+
+export const MAX_CHAT_MESSAGE = 1000;
+export const MAX_CHAT_HISTORY = 200;
+
 /** Cached provider profile data — avatars, totals, recent activity. */
 export interface Profile {
   personId: string;
@@ -132,6 +143,7 @@ export interface PersonView {
 
 export interface DashboardData {
   people: PersonView[];
+  messages: ChatMessage[];
   today: Day;
   timezone: string;
   windowDays: number;

@@ -1,10 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
+import { SESSION_UNLOCK_KEY } from '@/lib/auth-constants';
 
-export default function SignOutButton() {
-  const router = useRouter();
+export default function SignOutButton({ label = 'Lock' }: { label?: string }) {
   const [pending, startTransition] = useTransition();
 
   return (
@@ -14,13 +13,17 @@ export default function SignOutButton() {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await fetch('/api/session', { method: 'DELETE' });
-          router.replace('/login');
-          router.refresh();
+          try {
+            sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+          } catch {
+            // Ignore storage errors.
+          }
+          await fetch('/api/session', { method: 'DELETE', cache: 'no-store' });
+          window.location.replace('/login');
         })
       }
     >
-      {pending ? 'Signing out…' : 'Sign out'}
+      {pending ? 'Locking…' : label}
     </button>
   );
 }

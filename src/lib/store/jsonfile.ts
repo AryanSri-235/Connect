@@ -1,7 +1,16 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Day } from '../date';
-import { MAX_GOALS_PER_DAY, type Checkin, type DailyStat, type Goal, type Person, type Profile } from '../types';
+import {
+  MAX_CHAT_HISTORY,
+  MAX_GOALS_PER_DAY,
+  type ChatMessage,
+  type Checkin,
+  type DailyStat,
+  type Goal,
+  type Person,
+  type Profile,
+} from '../types';
 import { newId, type Store } from './types';
 
 /**
@@ -16,11 +25,12 @@ interface FileShape {
   stats: Record<string, DailyStat>; // `${personId}|${day}`
   checkins: Record<string, Checkin>; // `${personId}|${day}`
   goals: Record<string, Goal>; // keyed by goal id
+  messages: Record<string, ChatMessage>; // keyed by message id
   profiles: Record<string, Profile>;
   meta: Record<string, string>;
 }
 
-const EMPTY: FileShape = { people: [], stats: {}, checkins: {}, goals: {}, profiles: {}, meta: {} };
+const EMPTY: FileShape = { people: [], stats: {}, checkins: {}, goals: {}, messages: {}, profiles: {}, meta: {} };
 
 const key = (personId: string, day: Day) => `${personId}|${day}`;
 
@@ -34,7 +44,7 @@ export function createFileStore(file: string): Store {
     try {
       const raw = await readFile(file, 'utf8');
       const parsed = JSON.parse(raw) as Partial<FileShape>;
-      cache = { ...EMPTY, ...parsed };
+      cache = { ...EMPTY, ...parsed, messages: parsed.messages ?? {} };
     } catch {
       cache = structuredClone(EMPTY);
     }
@@ -82,7 +92,7 @@ export function createFileStore(file: string): Store {
         const keep = new Set(next.map((p) => p.id));
 
         // Cascade: drop rows belonging to removed people.
-        for (const store of [d.stats, d.checkins, d.goals] as Record<string, { personId: string }>[]) {
+        for (const store of [d.stats, d.checkins, d.goals, d.messages] as Record<string, { personId: string }>[]) {
           for (const k of Object.keys(store)) {
             if (!keep.has(store[k].personId)) delete store[k];
           }
@@ -165,6 +175,33 @@ export function createFileStore(file: string): Store {
     saveProfile: (p) =>
       tx((d) => {
         d.profiles[p.personId] = p;
+      }, true),
+
+    getMessages: (limit = MAX_CHAT_HISTORY) =>
+      tx((d) => {
+        const cap = Math.max(1, Math.min(limit, MAX_CHAT_HISTORY));
+        const all = Object.values(d.messages).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+        return all.slice(-cap);
+      }, false),
+
+    addMessage: (personId, body) =>
+      tx((d) => {
+        const msg: ChatMessage = {
+          id: newId(),
+          personId,
+          body,
+          createdAt: new Date().toISOString(),
+        };
+        d.messages[msg.id] = msg;
+        return msg;
+      }, true),
+
+    deleteMessage: (id, personId) =>
+      tx((d) => {
+        const msg = d.messages[id];
+        if (!msg || msg.personId !== personId) return false;
+        delete d.messages[id];
+        return true;
       }, true),
 
     getMeta: (k) => tx((d) => d.meta[k] ?? null, false),
