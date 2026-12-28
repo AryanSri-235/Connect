@@ -1,4 +1,4 @@
-git'use client';
+'use client';
 
 import { useTransition } from 'react';
 import { SESSION_UNLOCK_KEY } from '@/lib/auth-constants';
