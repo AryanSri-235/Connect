@@ -55,6 +55,8 @@ interface MatchedUser {
   } | null;
 }
 
+const FETCH_TIMEOUT_MS = 10_000;
+
 async function graphql<T>(query: string, variables: Record<string, unknown>, username: string): Promise<T> {
   let res: Response;
   try {
@@ -70,6 +72,7 @@ async function graphql<T>(query: string, variables: Record<string, unknown>, use
       },
       body: JSON.stringify({ query, variables }),
       cache: 'no-store',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch (err) {
     throw new Error(`LeetCode unreachable: ${err instanceof Error ? err.message : String(err)}`);

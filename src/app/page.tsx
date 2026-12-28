@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import ActivityFeed from '@/components/ActivityFeed';
+import AutoSync from '@/components/AutoSync';
 import ChatPanel from '@/components/ChatPanel';
 import GoalTracker from '@/components/GoalTracker';
 import HeadToHead from '@/components/HeadToHead';
@@ -12,8 +13,7 @@ import WeeklyRecap from '@/components/WeeklyRecap';
 import { authState, ME_COOKIE, type AuthState } from '@/lib/auth';
 import { formatFullDay } from '@/lib/date';
 import { computeWeeklyWinner } from '@/lib/metrics';
-import { getStore } from '@/lib/store';
-import { getDashboardData, syncIfStale } from '@/lib/sync';
+import { getDashboardData, SYNC_TTL_MS } from '@/lib/sync';
 import { normalizeWindow } from '@/lib/window';
 
 export const dynamic = 'force-dynamic';
@@ -43,12 +43,12 @@ export default async function DashboardPage({
   const windowDays = normalizeWindow(raw);
 
   let state: AuthState | null = null;
-  let peopleCount = 0;
+  let data: Awaited<ReturnType<typeof getDashboardData>> | null = null;
   let setupError: string | null = null;
 
   try {
     state = await authState();
-    if (state === 'ok') peopleCount = (await getStore().listPeople()).length;
+    if (state === 'ok') data = await getDashboardData(windowDays);
   } catch (err) {
     setupError = err instanceof Error ? err.message : String(err);
   }
@@ -56,19 +56,17 @@ export default async function DashboardPage({
   if (setupError) return <SetupError message={setupError} />;
 
   // redirect() signals via a thrown value — keep it outside the try above.
-  if (state !== 'ok') redirect('/login');
-  if (peopleCount === 0) redirect('/settings');
+  if (state !== 'ok' || !data) redirect('/login');
+  if (data.people.length === 0) redirect('/settings');
 
-  // A provider outage shouldn't take the dashboard down; stale data still renders.
-  await syncIfStale().catch(() => undefined);
-
-  const data = await getDashboardData(windowDays);
+  const isStale = !data.lastSync || Date.now() - new Date(data.lastSync).getTime() >= SYNC_TTL_MS;
   const me = (await cookies()).get(ME_COOKIE)?.value ?? null;
   const meIsValid = data.people.some((p) => p.person.id === me);
   const weeklyWinner = computeWeeklyWinner(data.people);
 
   return (
     <StrictSessionGuard>
+      <AutoSync needsSync={isStale} />
       <main className="shell">
         <Toolbar
           people={data.people.map((p) => ({ id: p.person.id, name: p.person.name, slot: p.person.slot }))}

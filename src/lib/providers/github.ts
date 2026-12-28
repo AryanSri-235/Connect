@@ -20,8 +20,14 @@ function headers(token?: string): Record<string, string> {
   return h;
 }
 
+const FETCH_TIMEOUT_MS = 10_000;
+
 async function githubFetch(url: string, token?: string): Promise<Response> {
-  const res = await fetch(url, { headers: headers(token), cache: 'no-store' });
+  const res = await fetch(url, {
+    headers: headers(token),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   if (res.status === 404) throw new Error(`GitHub user not found`);
   if (res.status === 403 || res.status === 429) {
     const reset = res.headers.get('x-ratelimit-reset');
@@ -60,6 +66,7 @@ async function fetchCalendar(
     headers: { ...headers(token), 'content-type': 'application/json' },
     body: JSON.stringify({ query, variables: { login, from: from.toISOString(), to: to.toISOString() } }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`GitHub GraphQL ${res.status}`);
 

@@ -14,6 +14,7 @@ const EVENTS_WINDOW_DAYS = 90;
 export const SYNC_TTL_MS = 10 * 60 * 1000;
 
 const LAST_SYNC_KEY = 'last_sync';
+let inFlightSync: Promise<SyncReport> | null = null;
 
 export interface SyncReport {
   syncedAt: string;
@@ -87,35 +88,45 @@ async function syncPerson(person: Person, from: Day, to: Day, existing: Map<Day,
 
 /** Refetch both people from both providers and persist the results. */
 export async function syncAll(): Promise<SyncReport> {
-  const store = getStore();
-  const people = await store.listPeople();
-  const to = todayIn();
-  const from = addDays(to, -(FETCH_WINDOW_DAYS - 1));
+  if (inFlightSync) return inFlightSync;
 
-  const existingRows = await store.getStats(from, to);
-  const existingByPerson = new Map<string, Map<Day, DailyStat>>();
-  for (const row of existingRows) {
-    let m = existingByPerson.get(row.personId);
-    if (!m) existingByPerson.set(row.personId, (m = new Map()));
-    m.set(row.day, row);
+  inFlightSync = (async () => {
+    const store = getStore();
+    const people = await store.listPeople();
+    const to = todayIn();
+    const from = addDays(to, -(FETCH_WINDOW_DAYS - 1));
+
+    const existingRows = await store.getStats(from, to);
+    const existingByPerson = new Map<string, Map<Day, DailyStat>>();
+    for (const row of existingRows) {
+      let m = existingByPerson.get(row.personId);
+      if (!m) existingByPerson.set(row.personId, (m = new Map()));
+      m.set(row.day, row);
+    }
+
+    const results = await Promise.all(
+      people.map((p) => syncPerson(p, from, to, existingByPerson.get(p.id) ?? new Map())),
+    );
+
+    for (const { profile, rows } of results) {
+      await store.saveStats(rows);
+      await store.saveProfile(profile);
+    }
+
+    const syncedAt = new Date().toISOString();
+    await store.setMeta(LAST_SYNC_KEY, syncedAt);
+
+    return {
+      syncedAt,
+      people: people.map((p, i) => ({ personId: p.id, name: p.name, errors: results[i].profile.errors })),
+    };
+  })();
+
+  try {
+    return await inFlightSync;
+  } finally {
+    inFlightSync = null;
   }
-
-  const results = await Promise.all(
-    people.map((p) => syncPerson(p, from, to, existingByPerson.get(p.id) ?? new Map())),
-  );
-
-  for (const { profile, rows } of results) {
-    await store.saveStats(rows);
-    await store.saveProfile(profile);
-  }
-
-  const syncedAt = new Date().toISOString();
-  await store.setMeta(LAST_SYNC_KEY, syncedAt);
-
-  return {
-    syncedAt,
-    people: people.map((p, i) => ({ personId: p.id, name: p.name, errors: results[i].profile.errors })),
-  };
 }
 
 /** Sync only if the cached data has gone stale. */

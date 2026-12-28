@@ -1,42 +1,44 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { SESSION_UNLOCK_KEY } from '@/lib/auth-constants';
 
 export default function LoginForm({ needsSetup }: { needsSetup: boolean }) {
-  const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [status, setStatus] = useState<'idle' | 'checking' | 'opening'>('idle');
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (status !== 'idle') return;
     setError(null);
-    startTransition(async () => {
+    setStatus('checking');
+
+    try {
+      const res = await fetch('/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify(needsSetup ? { password, confirm } : { password }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error ?? 'Sign-in failed');
       try {
-        const res = await fetch('/api/session', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          cache: 'no-store',
-          body: JSON.stringify(needsSetup ? { password, confirm } : { password }),
-        });
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        if (!res.ok) throw new Error(body.error ?? 'Sign-in failed');
-        try {
-          sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
-        } catch {
-          // Ignore storage errors (e.g. restricted browsing modes).
-        }
-        router.replace('/');
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+      } catch {
+        // Ignore storage errors (e.g. restricted browsing modes).
       }
-    });
+      setStatus('opening');
+      window.location.replace('/');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setStatus('idle');
+    }
   }
+
+  const pending = status !== 'idle';
 
   return (
     <form className="card panel" onSubmit={submit}>
@@ -108,7 +110,13 @@ export default function LoginForm({ needsSetup }: { needsSetup: boolean }) {
         )}
 
         <button className="btn btn-primary" type="submit" disabled={pending || !password}>
-          {pending ? 'Checking…' : needsSetup ? 'Set password and sign in' : 'Sign in'}
+          {status === 'checking'
+            ? 'Checking…'
+            : status === 'opening'
+              ? 'Opening…'
+              : needsSetup
+                ? 'Set password and sign in'
+                : 'Sign in'}
         </button>
       </div>
     </form>
