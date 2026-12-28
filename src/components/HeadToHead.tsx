@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { num } from '@/lib/format';
 import type { PersonView } from '@/lib/types';
+import SectionHeader from './SectionHeader';
 
 interface Row {
   label: string;
@@ -60,22 +61,21 @@ export default function HeadToHead({ people }: { people: PersonView[] }) {
   const nothingYet = rows.every((r) => r.a === 0 && r.b === 0);
 
   const lead = nothingYet
-    ? 'Neither of you has logged anything this week yet.'
+    ? 'Neither of you has logged anything in the last 7 days yet.'
     : aWins > bWins
-      ? `${a.person.name} leads ${aWins}–${bWins} this week.`
+      ? `${a.person.name} leads ${aWins}–${bWins} over the last 7 days.`
       : bWins > aWins
-        ? `${b.person.name} leads ${bWins}–${aWins} this week.`
-        : `Level at ${aWins}–${bWins} this week.`;
+        ? `${b.person.name} leads ${bWins}–${aWins} over the last 7 days.`
+        : `Tied ${aWins}–${bWins} over the last 7 days.`;
 
   return (
-    <section className="card" id="head-to-head" data-collapsed={collapsed}>
-      <div className="section-head">
-        <div className="section-title-wrap" onClick={() => setCollapsed(!collapsed)}>
-          <h2>⚔️ Head to head — last 7 days</h2>
-          {collapsed && <span className="subtle">(Collapsed)</span>}
-        </div>
-        <div className="spacer" />
-        {!collapsed && (
+    <section className="card" id="head-to-head" tabIndex={-1} data-collapsed={collapsed}>
+      <SectionHeader
+        title="Head to head"
+        subtitle="Last 7 days side by side"
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((v) => !v)}
+        actions={
           <div className="legend">
             <span className="legend-item">
               <span className="legend-swatch" style={{ background: 'var(--p0)' }} aria-hidden="true" />
@@ -86,17 +86,8 @@ export default function HeadToHead({ people }: { people: PersonView[] }) {
               {b.person.name}
             </span>
           </div>
-        )}
-        <button
-          type="button"
-          className="collapse-btn"
-          onClick={() => setCollapsed(!collapsed)}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand section' : 'Collapse section'}
-        >
-          {collapsed ? '▼ Expand' : '▲ Collapse'}
-        </button>
-      </div>
+        }
+      />
 
       {!collapsed && (
         <>
@@ -106,36 +97,39 @@ export default function HeadToHead({ people }: { people: PersonView[] }) {
 
           <p className="h2h-lead">{lead}</p>
 
-          <div className="table-wrap">
-            <table className="data">
-              <caption className="sr-only">Head to head totals for the last 7 days</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Metric</th>
-                  <th scope="col">{a.person.name}</th>
-                  <th scope="col">{b.person.name}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.label}>
-                    <th scope="row" style={{ fontWeight: 500, textAlign: 'left' }}>
-                      {r.label}
-                    </th>
-                    <td>{r.a.toLocaleString()}</td>
-                    <td>{r.b.toLocaleString()}</td>
+          <details className="disclosure">
+            <summary>View exact numbers</summary>
+            <div className="table-wrap">
+              <table className="data">
+                <caption className="sr-only">Head to head totals for the last 7 days</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">{a.person.name}</th>
+                    <th scope="col">{b.person.name}</th>
                   </tr>
-                ))}
-                <tr>
-                  <th scope="row" style={{ fontWeight: 500, textAlign: 'left' }}>
-                    Current streak
-                  </th>
-                  <td>{a.streak.current}</td>
-                  <td>{b.streak.current}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.label}>
+                      <th scope="row" style={{ fontWeight: 500, textAlign: 'left' }}>
+                        {r.label}
+                      </th>
+                      <td>{r.a.toLocaleString()}</td>
+                      <td>{r.b.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row" style={{ fontWeight: 500, textAlign: 'left' }}>
+                      Current streak
+                    </th>
+                    <td>{a.streak.current}</td>
+                    <td>{b.streak.current}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
         </>
       )}
     </section>

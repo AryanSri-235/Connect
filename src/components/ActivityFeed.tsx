@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ActivityItem, PersonView } from '@/lib/types';
+import SectionHeader from './SectionHeader';
 
 interface Entry extends ActivityItem {
   personName: string;
@@ -36,24 +37,14 @@ export default function ActivityFeed({ people }: { people: PersonView[] }) {
     .slice(0, 20);
 
   return (
-    <section className="card" id="activity" data-collapsed={collapsed}>
-      <div className="section-head">
-        <div className="section-title-wrap" onClick={() => setCollapsed(!collapsed)}>
-          <h2>⚡ Recent activity</h2>
-          {collapsed && <span className="subtle">(Collapsed)</span>}
-        </div>
-        <div className="spacer" />
-        {!collapsed && <span className="subtle">newest first</span>}
-        <button
-          type="button"
-          className="collapse-btn"
-          onClick={() => setCollapsed(!collapsed)}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand section' : 'Collapse section'}
-        >
-          {collapsed ? '▼ Expand' : '▲ Collapse'}
-        </button>
-      </div>
+    <section className="card" id="activity" tabIndex={-1} data-collapsed={collapsed}>
+      <SectionHeader
+        title="Recent activity"
+        subtitle="Latest GitHub and LeetCode updates"
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((v) => !v)}
+        actions={entries.length > 0 ? <span className="subtle">{entries.length} items</span> : undefined}
+      />
 
       {!collapsed && (
         <>

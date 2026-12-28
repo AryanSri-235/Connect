@@ -3,12 +3,12 @@
 import { useTransition } from 'react';
 import { SESSION_UNLOCK_KEY } from '@/lib/auth-constants';
 
-export default function SignOutButton({ label = 'Lock' }: { label?: string }) {
+export default function SignOutButton({ label = 'Lock', className = 'btn btn-sm' }: { label?: string; className?: string }) {
   const [pending, startTransition] = useTransition();
 
   return (
     <button
-      className="btn"
+      className={className}
       type="button"
       disabled={pending}
       onClick={() =>

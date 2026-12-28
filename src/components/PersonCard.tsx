@@ -68,8 +68,8 @@ export default function PersonCard({
             <span className="swatch" aria-hidden="true" />
             {person.name}
             {isWeeklyWinner && (
-              <span className="crown-badge" title="Weekly Winner - Highest performance this week!">
-                👑 Winner
+              <span className="crown-badge" title="Leading this week">
+                Weekly lead
               </span>
             )}
           </h3>

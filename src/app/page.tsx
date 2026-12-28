@@ -9,7 +9,6 @@ import PersonCard from '@/components/PersonCard';
 import StrictSessionGuard from '@/components/StrictSessionGuard';
 import Toolbar from '@/components/Toolbar';
 import WeeklyRecap from '@/components/WeeklyRecap';
-import AccountabilityStakes from '@/components/AccountabilityStakes';
 import { authState, ME_COOKIE, type AuthState } from '@/lib/auth';
 import { formatFullDay } from '@/lib/date';
 import { computeWeeklyWinner } from '@/lib/metrics';
@@ -76,83 +75,98 @@ export default async function DashboardPage({
           me={meIsValid ? me : null}
           windowDays={data.windowDays}
           lastSync={data.lastSync}
+          dateLabel={formatFullDay(data.today)}
+          timezone={data.timezone}
         />
 
-        <div className="stack">
-          {!data.githubPrecise && (
-            <div className="notice" data-tone="warning">
-              <span className="notice-icon" aria-hidden="true">
-                !
-              </span>
-              <span>
-                <strong>GitHub history is approximate.</strong> Without <code>GITHUB_TOKEN</code> the app reads the public
-                events feed, which only reaches back ~90 days and misses older activity. Add a token to get the exact
-                contribution calendar for a full year.
-              </span>
+        <div className="dashboard">
+          {(!data.githubPrecise || data.storeKind === 'file' || data.people.length === 1) && (
+            <div className="notices">
+              {!data.githubPrecise && (
+                <div className="notice" data-tone="warning">
+                  <span className="notice-icon" aria-hidden="true">
+                    !
+                  </span>
+                  <span>
+                    <strong>GitHub history is approximate.</strong> Add <code>GITHUB_TOKEN</code> for the exact
+                    contribution calendar across a full year.
+                  </span>
+                </div>
+              )}
+
+              {data.storeKind === 'file' && (
+                <div className="notice">
+                  <span className="notice-icon" aria-hidden="true">
+                    i
+                  </span>
+                  <span>
+                    Local mode — data is stored in <code>.data/connect.json</code>. Set <code>DATABASE_URL</code> before
+                    deploying.
+                  </span>
+                </div>
+              )}
+
+              {data.people.length === 1 && (
+                <div className="notice">
+                  <span className="notice-icon" aria-hidden="true">
+                    i
+                  </span>
+                  <span>
+                    Only one person is set up. <Link href="/settings">Add the second</Link> to unlock head-to-head
+                    comparison.
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
-          {data.storeKind === 'file' && (
-            <div className="notice">
-              <span className="notice-icon" aria-hidden="true">
-                i
-              </span>
-              <span>
-                Local mode — data is stored in <code>.data/connect.json</code>. Set <code>DATABASE_URL</code> before
-                deploying.
-              </span>
+          <section className="section-group" id="cards" tabIndex={-1} aria-label="Overview">
+            <h2 className="group-label">Overview</h2>
+            <div className="person-grid">
+              {data.people.map((view) => (
+                <PersonCard
+                  key={view.person.id}
+                  view={view}
+                  me={meIsValid ? me : null}
+                  isWeeklyWinner={weeklyWinner.winnerId === view.person.id}
+                />
+              ))}
             </div>
-          )}
+          </section>
 
-          {data.people.length === 1 && (
-            <div className="notice">
-              <span className="notice-icon" aria-hidden="true">
-                i
-              </span>
-              <span>
-                Only one person is set up. <Link href="/settings">Add the second</Link> to unlock the head-to-head
-                comparison.
-              </span>
+          <div className="section-group">
+            <h2 className="group-label">Weekly summary</h2>
+            <div className="group-stack">
+              <WeeklyRecap people={data.people} today={data.today} />
+              <HeadToHead people={data.people} />
             </div>
-          )}
-
-          <div className="person-grid" id="cards">
-            {data.people.map((view) => (
-              <PersonCard
-                key={view.person.id}
-                view={view}
-                me={meIsValid ? me : null}
-                isWeeklyWinner={weeklyWinner.winnerId === view.person.id}
-              />
-            ))}
           </div>
 
-          <WeeklyRecap people={data.people} today={data.today} />
+          <div className="section-group">
+            <h2 className="group-label">Daily workspace</h2>
+            <div className="group-stack">
+              <GoalTracker
+                people={data.people}
+                today={data.today}
+                timezone={data.timezone}
+                me={meIsValid ? me : null}
+              />
+              <ChatPanel
+                people={data.people}
+                initialMessages={data.messages}
+                today={data.today}
+                timezone={data.timezone}
+                me={meIsValid ? me : null}
+              />
+            </div>
+          </div>
 
-          <HeadToHead people={data.people} />
-
-          <AccountabilityStakes people={data.people} today={data.today} />
-
-          <GoalTracker
-            people={data.people}
-            today={data.today}
-            timezone={data.timezone}
-            me={meIsValid ? me : null}
-          />
-
-          <ChatPanel
-            people={data.people}
-            initialMessages={data.messages}
-            today={data.today}
-            timezone={data.timezone}
-            me={meIsValid ? me : null}
-          />
-
-          <ActivityFeed people={data.people} />
-
-          <p className="subtle" style={{ textAlign: 'center', marginTop: 8 }}>
-            {formatFullDay(data.today)} · days are counted in {data.timezone}
-          </p>
+          <div className="section-group">
+            <h2 className="group-label">Updates</h2>
+            <div className="group-stack">
+              <ActivityFeed people={data.people} />
+            </div>
+          </div>
         </div>
       </main>
     </StrictSessionGuard>

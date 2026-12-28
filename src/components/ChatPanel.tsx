@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, dayOf, formatDay, type Day } from '@/lib/date';
 import { SESSION_UNLOCK_KEY } from '@/lib/auth-constants';
 import { MAX_CHAT_MESSAGE, type ChatMessage, type PersonView } from '@/lib/types';
+import SectionHeader from './SectionHeader';
 
 interface Props {
   people: PersonView[];
@@ -260,30 +261,23 @@ export default function ChatPanel({ people, initialMessages, today, timezone, me
       : 'Write a message…';
 
   return (
-    <section className="card" id="chat" data-collapsed={collapsed}>
-      <div className="section-head">
-        <div className="section-title-wrap" onClick={toggleCollapsed}>
-          <h2>Chat</h2>
-          {collapsed && unread > 0 && <span className="chat-unread">{unread} new</span>}
-          {collapsed && unread === 0 && <span className="subtle">(Collapsed)</span>}
-        </div>
-        <div className="spacer" />
-        {!collapsed && !me && <span className="subtle">Pick who you are in the top bar to reply</span>}
-        {!collapsed && me && messages.length > 0 && showJump && (
-          <button type="button" className="collapse-btn" onClick={jumpToLatest}>
-            Jump to latest
-          </button>
-        )}
-        <button
-          type="button"
-          className="collapse-btn"
-          onClick={toggleCollapsed}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand section' : 'Collapse section'}
-        >
-          {collapsed ? '▼ Expand' : '▲ Collapse'}
-        </button>
-      </div>
+    <section className="card" id="chat" tabIndex={-1} data-collapsed={collapsed}>
+      <SectionHeader
+        title="Chat"
+        subtitle={partnerName ? `Direct messages with ${partnerName}` : 'Direct messages'}
+        collapsed={collapsed}
+        onToggle={toggleCollapsed}
+        badge={collapsed && unread > 0 ? <span className="chat-unread">{unread} new</span> : undefined}
+        actions={
+          !me ? (
+            <span className="subtle">Pick who you are to reply</span>
+          ) : messages.length > 0 && showJump ? (
+            <button type="button" className="collapse-btn" onClick={jumpToLatest}>
+              Jump to latest
+            </button>
+          ) : undefined
+        }
+      />
 
       {!collapsed && (
         <>

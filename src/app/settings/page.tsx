@@ -33,7 +33,7 @@ export default async function SettingsPage() {
           <h1>Settings</h1>
         </div>
         {people.length > 0 && (
-          <Link className="btn" href="/">
+          <Link className="btn btn-sm" href="/">
             Back to dashboard
           </Link>
         )}

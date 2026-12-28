@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { addDays, formatDay, relativeDay, type Day } from '@/lib/date';
 import { MAX_GOAL_TITLE, type Goal, type PersonView } from '@/lib/types';
 import { useDayRollover } from './useDayRollover';
+import SectionHeader from './SectionHeader';
 
 interface Props {
   people: PersonView[];
@@ -120,24 +121,14 @@ export default function GoalTracker({ people, today, timezone, me }: Props) {
   const historyDays: Day[] = Array.from({ length: 7 }, (_, i) => addDays(today, -(i + 1)));
 
   return (
-    <section className="card" id="goals" data-collapsed={collapsed}>
-      <div className="section-head">
-        <div className="section-title-wrap" onClick={() => setCollapsed(!collapsed)}>
-          <h2>🎯 Daily Goals — {formatDay(today)}</h2>
-          {collapsed && <span className="subtle">(Collapsed)</span>}
-        </div>
-        <div className="spacer" />
-        {!collapsed && !me && <span className="subtle">Pick who you are in the top bar to add yours</span>}
-        <button
-          type="button"
-          className="collapse-btn"
-          onClick={() => setCollapsed(!collapsed)}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand section' : 'Collapse section'}
-        >
-          {collapsed ? '▼ Expand' : '▲ Collapse'}
-        </button>
-      </div>
+    <section className="card" id="goals" tabIndex={-1} data-collapsed={collapsed}>
+      <SectionHeader
+        title="Daily goals"
+        subtitle={formatDay(today)}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((v) => !v)}
+        actions={!me ? <span className="subtle">Pick who you are to add goals</span> : undefined}
+      />
 
       {!collapsed && (
         <>
@@ -259,10 +250,9 @@ export default function GoalTracker({ people, today, timezone, me }: Props) {
         })}
       </div>
 
-      <div className="history">
-        <div className="subtle" style={{ marginBottom: 8 }}>
-          Previous week
-        </div>
+      <details className="disclosure history-disclosure">
+        <summary>Previous 7 days</summary>
+        <div className="history">
         {historyDays.map((day) => {
           const rows = people.map((p) => {
             const dayGoals = p.goals.filter((g) => g.day === day);
@@ -294,7 +284,8 @@ export default function GoalTracker({ people, today, timezone, me }: Props) {
             </div>
           );
         })}
-      </div>
+        </div>
+      </details>
         </>
       )}
     </section>
